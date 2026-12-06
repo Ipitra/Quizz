@@ -1,201 +1,46 @@
-#include <iostream>
-#include <fstream>
-#include <string>
-#include <vector>
-#include <sstream>
-#include <algorithm>
-#include <cctype>
-#include <map>
+# 🎮 Quiz Interativo em C++ (`questions.txt` & `ranking.txt`)
 
-using namespace std;
+![C++](https://img.shields.io/badge/C++-%2300599C.svg?style=for-the-badge&logo=c%2B%2B&logoColor=white)
+![Terminal](https://img.shields.io/badge/Interface-CLI%20%2F%20Terminal-4D4D4D?style=for-the-badge)
+![Status](https://img.shields.io/badge/Status-Concluído-brightgreen?style=for-the-badge)
 
-// Estrutura para representar uma questão
-struct Questao {
-    string pergunta;
-    string opcoes[4];
-    char respostaCorreta;
-};
+Um jogo de perguntas e respostas desenvolvido em **C++** para terminal. O programa lê perguntas estruturadas de um arquivo externo (`questions.txt`), interage com o usuário, calcula a pontuação final e mantém um **ranking persistente** ordenado de forma decrescente salvo em disco (`ranking.txt`).
 
-// Estrutura para representar um jogador no ranking
-struct Jogador {
-    string nome;
-    int pontuacao;
-};
+---
 
-// Função para ler as perguntas do arquivo
-vector<Questao> carregarPerguntas(const string& nomeArquivo) {
-    vector<Questao> perguntas;
-    ifstream arquivo(nomeArquivo);
-    string linha;
-    Questao questaoAtual;
-    int linhaAtual = 0;
+## 🎯 Qual problema resolve?
+Ideal para projetos acadêmicos e para quem deseja praticar conceitos fundamentais de programação orientada a objetos ou estruturada em C++ (como uso de `struct`/`class`, leitura e escrita de arquivos com `fstream`, manipulação de vetores/strings e controle de fluxo lógico), oferecendo uma experiência de jogo interativa e automatizada baseada em arquivos de configuração externos.
 
-    if (!arquivo.is_open()) {
-        cerr << "Erro: Arquivo '" << nomeArquivo << "' nao encontrado." << endl;
-        exit(1);
-    }
+---
 
-    while (getline(arquivo, linha)) {
-        if (linha.empty()) {
-            if (linhaAtual != 6) {
-                cerr << "Erro: Formato invalido no arquivo '" << nomeArquivo << "'." << endl;
-                exit(1);
-            }
-            perguntas.push_back(questaoAtual);
-            linhaAtual = 0;
-            continue;
-        }
+## 🚀 Funcionalidades
 
-        switch (linhaAtual) {
-            case 0:
-                questaoAtual.pergunta = linha;
-                break;
-            case 1:
-                questaoAtual.opcoes[0] = linha;
-                break;
-            case 2:
-                questaoAtual.opcoes[1] = linha;
-                break;
-            case 3:
-                questaoAtual.opcoes[2] = linha;
-                break;
-            case 4:
-                questaoAtual.opcoes[3] = linha;
-                break;
-            case 5:
-                if (linha.length() == 1 && toupper(linha[0]) >= 'A' && toupper(linha[0]) <= 'D') {
-                    questaoAtual.respostaCorreta = toupper(linha[0]);
-                } else {
-                    cerr << "Erro: Formato invalido de resposta no arquivo '" << nomeArquivo << "'." << endl;
-                    exit(1);
-                }
-                break;
-        }
-        linhaAtual++;
-    }
+* **Leitura Dinâmica de Perguntas:** Carrega perguntas, opções de resposta (A, B, C, D) e gabaritos diretamente do arquivo `questions.txt`.
+* **Validação Robusta:** Verifica se o arquivo de perguntas existe e se possui o formato correto, exibindo mensagens de erro descritivas caso haja falhas.
+* **Interação via Terminal:** Permite que o usuário responda escolhendo a letra correspondente à opção desejada.
+* **Sistema de Pontuação:** Atribui 1 ponto por resposta correta e exibe o desempenho geral ao final do quiz.
+* **Ranking Persistente:** Solicita o primeiro nome do jogador ao término, salvando e atualizando automaticamente o arquivo `ranking.txt` em ordem decrescente de pontos (atualizando pontuações anteriores caso o recorde seja batido).
 
-    if (linhaAtual != 0) {
-        cerr << "Erro: Formato invalido no final do arquivo '" << nomeArquivo << "'." << endl;
-        exit(1);
-    }
+---
 
-    if (perguntas.empty()) {
-        cerr << "Erro: Arquivo '" << nomeArquivo << "' vazio." << endl;
-        exit(1);
-    }
+## 📂 Estrutura de Arquivos
 
-    arquivo.close();
-    return perguntas;
-}
+* `main.cpp` — Código-fonte principal com toda a lógica de carregamento, jogo, validação e manipulação do ranking.
+* `questions.txt` — Arquivo de texto contendo as perguntas estruturadas (cada questão ocupa 6 linhas: pergunta, 4 opções, gabarito, separadas por linha em branco).
+* `ranking.txt` — Arquivo gerado/atualizado automaticamente para armazenar os nomes dos jogadores e suas respectivas pontuações.
 
-// Função para exibir uma pergunta
-void exibirPergunta(const Questao& questao) {
-    cout << questao.pergunta << endl;
-    for (const string& opcao : questao.opcoes) {
-        cout << opcao << endl;
-    }
-    cout << "Digite sua resposta (A-D): ";
-}
+### Exemplo de formato do `questions.txt`:
+```text
+Qual eh a capital do Brasil?
+A) Sao Paulo
+B) Brasilia
+C) Rio de Janeiro
+D) Belo Horizonte
+B
 
-// Função para obter a resposta do usuário
-char obterRespostaUsuario() {
-    string resposta;
-    cin >> resposta;
-    if (resposta.length() == 1 && toupper(resposta[0]) >= 'A' && toupper(resposta[0]) <= 'D') {
-        return toupper(resposta[0]);
-    } else {
-        cout << "Opcao invalida. Digite novamente (A-D): ";
-        return obterRespostaUsuario();
-    }
-}
-
-// Função para carregar o ranking do arquivo
-map<string, int> carregarRanking(const string& nomeArquivo) {
-    map<string, int> ranking;
-    ifstream arquivo(nomeArquivo);
-    string linha;
-    string nome;
-    int pontuacao;
-
-    if (arquivo.is_open()) {
-        while (getline(arquivo, linha)) {
-            stringstream ss(linha);
-            if (ss >> nome >> pontuacao) {
-                ranking[nome] = pontuacao;
-            }
-        }
-        arquivo.close();
-    }
-    return ranking;
-}
-
-// Função para salvar o ranking no arquivo
-void salvarRanking(const string& nomeArquivo, const map<string, int>& ranking) {
-    ofstream arquivo(nomeArquivo);
-    if (arquivo.is_open()) {
-        vector<pair<string, int>> rankingOrdenado(ranking.begin(), ranking.end());
-        sort(rankingOrdenado.begin(), rankingOrdenado.end(), [](const pair<string, int>& a, const pair<string, int>& b) {
-            return a.second > b.second;
-        });
-
-        for (const auto& jogador : rankingOrdenado) {
-            arquivo << jogador.first << " " << jogador.second << endl;
-        }
-        arquivo.close();
-    } else {
-        cerr << "Erro ao salvar o ranking no arquivo '" << nomeArquivo << "'." << endl;
-    }
-}
-
-// Função para exibir o ranking
-void exibirRanking(const map<string, int>& ranking) {
-    cout << "\n--- Ranking ---" << endl;
-    vector<pair<string, int>> rankingOrdenado(ranking.begin(), ranking.end());
-    sort(rankingOrdenado.begin(), rankingOrdenado.end(), [](const pair<string, int>& a, const pair<string, int>& b) {
-        return a.second > b.second;
-    });
-
-    for (const auto& jogador : rankingOrdenado) {
-        cout << jogador.first << " " << jogador.second << endl;
-    }
-    cout << "---------------" << endl;
-}
-
-int main() {
-    vector<Questao> perguntas = carregarPerguntas("perguntas.txt");
-    int pontuacao = 0;
-
-    for (const auto& questao : perguntas) {
-        exibirPergunta(questao);
-        char respostaUsuario = obterRespostaUsuario();
-        if (respostaUsuario == questao.respostaCorreta) {
-            pontuacao++;
-        }
-    }
-
-    cout << "\nQuiz finalizado!" << endl;
-    cout << "Voce acertou " << pontuacao << " de " << perguntas.size() << " perguntas!" << endl;
-
-    string nomeUsuario;
-    cout << "\nDigite seu primeiro nome: ";
-    cin >> nomeUsuario;
-
-    map<string, int> ranking = carregarRanking("ranking.txt");
-
-    if (ranking.count(nomeUsuario)) {
-        if (pontuacao > ranking[nomeUsuario]) {
-            ranking[nomeUsuario] = pontuacao;
-            cout << "Ranking atualizado para " << nomeUsuario << "!" << endl;
-        } else {
-            cout << "Sua pontuacao nao superou o ranking existente para " << nomeUsuario << "." << endl;
-        }
-    } else {
-        ranking[nomeUsuario] = pontuacao;
-        cout << "Jogador " << nomeUsuario << " adicionado ao ranking!" << endl;
-    }
-
-    salvarRanking("ranking.txt", ranking);
-    exibirRanking(ranking);
-
-    return 0;
-}
+Qual a raiz quadrada de 144?
+A) 10
+B) 11
+C) 12
+D) 14
+C
